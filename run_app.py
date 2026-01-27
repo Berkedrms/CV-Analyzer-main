@@ -4,11 +4,12 @@ import subprocess
 import sys
 import time
 import webbrowser
+import tempfile
 from pathlib import Path
 
-
 PORT = 8501
-URL = f"http://localhost:{PORT}"
+HOST = "127.0.0.1"
+URL = f"http://{HOST}:{PORT}"
 
 
 def is_port_open(host: str, port: int, timeout: float = 0.5) -> bool:
@@ -19,51 +20,53 @@ def is_port_open(host: str, port: int, timeout: float = 0.5) -> bool:
         return False
 
 
-def open_browser_once(lock_name: str = ".browser_opened.lock") -> None:
+def open_browser_once() -> None:
     """
-    Aynı klasörde lock dosyası varsa tarayıcıyı tekrar açmaz.
+    Aynı bilgisayarda aynı port için, aynı çalıştırmada yalnızca 1 kere sekme açar.
+    Lock dosyasını TEMP'e yazar (proje klasörünü kirletmez).
     """
-    lock_path = Path(__file__).resolve().parent / lock_name
+    lock_dir = Path(tempfile.gettempdir()) / "cv_analyzer_locks"
+    lock_dir.mkdir(parents=True, exist_ok=True)
+
+    lock_path = lock_dir / f"streamlit_{PORT}_{os.getpid()}.lock"
     if lock_path.exists():
         return
 
-    # lock'ı oluştur
     try:
         lock_path.write_text("opened", encoding="utf-8")
     except Exception:
-        # yazamazsa yine de sekme spam'lemeyelim
         return
 
-    # tarayıcıyı aç
     webbrowser.open_new_tab(URL)
 
 
 def main():
-    # Streamlit'i başlat (auto-open kapalı!)
+    project_dir = Path(__file__).resolve().parent
+    app_file = project_dir / "cv.py"   # default: cv.py
+    if not app_file.exists():
+        raise FileNotFoundError(f"cv.py bulunamadı: {app_file}")
+
     cmd = [
-        sys.executable,
-        "-m",
-        "streamlit",
-        "run",
-        "cv.py",
-        "--server.headless=true",
+        sys.executable, "-m", "streamlit", "run", str(app_file),
         f"--server.port={PORT}",
-        "--server.fileWatcherType=none",   # dosya watcher kaynaklı restartları azaltır
-        "--browser.gatherUsageStats=false"
+        "--server.headless=true",                 # tarayıcıyı streamlit'in kendisi açmasın
+        "--server.fileWatcherType=none",          # gereksiz restartları azaltır
+        "--browser.gatherUsageStats=false",
+        f"--server.address={HOST}",
     ]
 
-    process = subprocess.Popen(cmd)
+    # Streamlit loglarını görmek istersen: stdout/stderr'i None bırak.
+    process = subprocess.Popen(cmd, cwd=str(project_dir))
 
     # Server ayağa kalkana kadar bekle (maks 20 sn)
     for _ in range(40):
-        if is_port_open("127.0.0.1", PORT):
+        if is_port_open(HOST, PORT):
             break
         time.sleep(0.5)
 
-    # Sadece 1 kere aç
+    # 1 kere sekme aç
     open_browser_once()
 
-    # Streamlit kapanana kadar bekle
     process.wait()
 
 
