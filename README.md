@@ -33,3 +33,5 @@ PDF olarak yüklediğin CV'yi inceler, eksik bölümleri bulur ve öneri verir. 
 
 ---
 Built by [Berke Durmuş](https://github.com/Berkedrms) · Python, Streamlit, pdfplumber
+
+Released under the [MIT License](LICENSE).
