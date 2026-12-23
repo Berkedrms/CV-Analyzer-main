@@ -49,7 +49,7 @@ def generate_feedback_with_genai(
     sections: dict,
     feedback_language: str,
     api_key: str,
-    model_name: str = "gemini-1.5-flash",
+    model_name: str = "gemini-flash-latest",
 ) -> list[str]:
     genai.configure(api_key=api_key)
 
@@ -85,7 +85,7 @@ def create_dashboard():
     st.write("PDF yükleyin, Gemini ile öneri alın.")
 
     language_choice = st.selectbox("Geri bildirim dili:", ("Türkçe", "İngilizce"))
-    model_choice = st.selectbox("Model:", ("gemini-1.5-flash", "gemini-1.5-pro"))
+    model_choice = st.selectbox("Model:", ("gemini-flash-latest",))
 
     uploaded_file = st.file_uploader("CV Yükle (PDF)", type=["pdf"])
 
